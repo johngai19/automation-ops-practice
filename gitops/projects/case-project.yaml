@@ -1,0 +1,53 @@
+---
+# 贯穿案例的 AppProject：把案例应用可用的源仓库、目标集群与命名空间、
+# 可部署的资源类型收敛到一个项目边界内。应用只能引用本项目，
+# 项目之外的源与目的地在登记层即被拒绝，不依赖同步时的逐项检查。
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: case
+  namespace: argocd
+spec:
+  description: 贯穿案例应用的项目边界
+  sourceRepos:
+    - https://git.example.com/platform/automation-ops-practice.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: caseapp-dev
+    - server: https://kubernetes.default.svc
+      namespace: caseapp-staging
+    - server: https://kubernetes.default.svc
+      namespace: caseapp-prod
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ServiceAccount
+    - group: apps
+      kind: Deployment
+    - group: argoproj.io
+      kind: Rollout
+    - group: argoproj.io
+      kind: AnalysisTemplate
+  roles:
+    - name: sync-operator
+      description: 允许手动触发同步与重试，不允许改应用定义
+      policies:
+        - p, proj:case:sync-operator, applications, sync, case/*, allow
+        - p, proj:case:sync-operator, applications, get, case/*, allow
+    - name: viewer
+      description: 只读查看应用与同步状态
+      policies:
+        - p, proj:case:viewer, applications, get, case/*, allow
+  syncWindows:
+    - kind: deny
+      schedule: "0 2 * * *"
+      duration: 2h
+      applications:
+        - "*-prod"
+      manualSync: true

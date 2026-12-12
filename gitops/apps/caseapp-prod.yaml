@@ -1,0 +1,34 @@
+---
+# 生产环境应用：自动同步与自愈开启，剪枝关闭。
+# 生产对象的删除只经声明评审后的人工操作执行，剪枝不自动删除；
+# 变更入口收敛到配置仓的合并动作，同步窗口由项目层的时间窗约束。
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: caseapp-prod
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: case
+    environment: prod
+spec:
+  project: case
+  source:
+    repoURL: https://git.example.com/platform/automation-ops-practice.git
+    targetRevision: HEAD
+    path: gitops/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: caseapp-prod
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

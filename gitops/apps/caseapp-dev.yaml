@@ -1,0 +1,33 @@
+---
+# 开发环境应用：自动同步与自愈开启，剪枝关闭。
+# 开发环境允许清单之外的临时对象短暂存在，漂移由自愈拉回声明形态。
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: caseapp-dev
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: case
+    environment: dev
+spec:
+  project: case
+  source:
+    repoURL: https://git.example.com/platform/automation-ops-practice.git
+    targetRevision: HEAD
+    path: gitops/overlays/dev
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: caseapp-dev
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

@@ -1,0 +1,76 @@
+---
+# 蓝绿发布对象：与金丝雀对象二选一启用，同一应用不并行使用两种策略。
+# 预览副本先行就绪，晋级由人工确认触发，晋级后旧版本保留三十分钟再缩容。
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: caseapp-bg
+  namespace: caseapp-prod
+  labels:
+    app.kubernetes.io/name: caseapp
+spec:
+  replicas: 4
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: caseapp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: caseapp
+    spec:
+      containers:
+        - name: caseapp
+          image: registry.example.com/caseapp:1.4.2
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+  strategy:
+    blueGreen:
+      activeService: caseapp
+      previewService: caseapp-preview
+      previewReplicaCount: 4
+      autoPromotionEnabled: false
+      scaleDownDelaySeconds: 1800
+      prePromotionAnalysis:
+        templates:
+          - templateName: success-rate
+          - templateName: smoke-check
+        args:
+          - name: service-name
+            value: caseapp
+          - name: target-url
+            value: http://caseapp-preview.caseapp-prod.svc.cluster.local/healthz
+      postPromotionAnalysis:
+        templates:
+          - templateName: success-rate
+        args:
+          - name: service-name
+            value: caseapp
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: caseapp-preview
+  namespace: caseapp-prod
+  labels:
+    app.kubernetes.io/name: caseapp
+spec:
+  selector:
+    app.kubernetes.io/name: caseapp
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

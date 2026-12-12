@@ -1,0 +1,1 @@
+{"autoSync":"true","cluster":"https://kubernetes.default.svc","environment":"prod","namespace":"caseapp-prod","prune":"false","selfHeal":"true","targetRevision":"HEAD"}

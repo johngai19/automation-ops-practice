@@ -1,0 +1,39 @@
+---
+# 以 Git 文件生成器从各环境目录的 config.json 生成应用：
+# 新增环境只需在 gitops/overlays 下加一个目录并放入 config.json 与
+# kustomization.yaml，应用由生成器产出，不再逐个手写 Application。
+# 本文件与 apps/ 下的三个手写应用二选一启用，见正文第 17 章的组织取舍。
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: caseapp-environments
+  namespace: argocd
+spec:
+  generators:
+    - git:
+        repoURL: https://git.example.com/platform/automation-ops-practice.git
+        revision: HEAD
+        files:
+          - path: gitops/overlays/*/config.json
+  template:
+    metadata:
+      name: "caseapp-{{environment}}"
+      labels:
+        app.kubernetes.io/part-of: case
+        environment: "{{environment}}"
+    spec:
+      project: case
+      source:
+        repoURL: https://git.example.com/platform/automation-ops-practice.git
+        targetRevision: "{{targetRevision}}"
+        path: "gitops/overlays/{{environment}}"
+      destination:
+        server: "{{cluster}}"
+        namespace: "{{namespace}}"
+      syncPolicy:
+        automated:
+          prune: "{{prune}}"
+          selfHeal: "{{selfHeal}}"
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true

@@ -1,0 +1,78 @@
+---
+# 贯穿案例生产应用的金丝雀发布对象。与 base 的 Deployment 同名同选择器，
+# 启用渐进发布的环境以本对象替换 Deployment，普通环境仍用 Deployment。
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: caseapp
+  namespace: caseapp-prod
+  labels:
+    app.kubernetes.io/name: caseapp
+spec:
+  replicas: 10
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: caseapp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: caseapp
+    spec:
+      containers:
+        - name: caseapp
+          image: registry.example.com/caseapp:1.4.2
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+  strategy:
+    canary:
+      canaryService: caseapp-canary
+      stableService: caseapp
+      steps:
+        - setWeight: 10
+        - pause:
+            duration: 5m
+        - setWeight: 30
+        - pause:
+            duration: 10m
+        - analysis:
+            templates:
+              - templateName: success-rate
+              - templateName: smoke-check
+            args:
+              - name: service-name
+                value: caseapp
+              - name: target-url
+                value: http://caseapp-canary.caseapp-prod.svc.cluster.local/healthz
+        - setWeight: 60
+        - pause:
+            duration: 10m
+        - setWeight: 100
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: caseapp-canary
+  namespace: caseapp-prod
+  labels:
+    app.kubernetes.io/name: caseapp
+spec:
+  selector:
+    app.kubernetes.io/name: caseapp
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

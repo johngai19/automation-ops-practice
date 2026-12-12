@@ -1,0 +1,36 @@
+---
+# 平台服务项目：与案例应用项目分开登记，源与目的地各自收敛，
+# 平台服务的变更权限不与应用交付混在同一项目内。
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  description: 平台固定服务的项目边界
+  sourceRepos:
+    - https://git.example.com/platform/automation-ops-practice.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: platform-ingress
+    - server: https://kubernetes.default.svc
+      namespace: platform-cert
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ServiceAccount
+    - group: apps
+      kind: Deployment
+    - group: networking.k8s.io
+      kind: Ingress
+  roles:
+    - name: viewer
+      description: 只读查看平台服务应用
+      policies:
+        - p, proj:platform:viewer, applications, get, platform/*, allow

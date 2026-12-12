@@ -1,0 +1,20 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: caseapp-prod
+resources:
+  - ../../base/caseapp
+replicas:
+  - name: caseapp
+    count: 4
+patches:
+  - target:
+      kind: Deployment
+      name: caseapp
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 250m
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: 256Mi

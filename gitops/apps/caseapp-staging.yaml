@@ -1,0 +1,33 @@
+---
+# 预发环境应用：自动同步、自愈与剪枝全部开启。
+# 预发与生产同构，清单删除的对象必须被剪枝移除，环境形态与声明严格一致。
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: caseapp-staging
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: case
+    environment: staging
+spec:
+  project: case
+  source:
+    repoURL: https://git.example.com/platform/automation-ops-practice.git
+    targetRevision: HEAD
+    path: gitops/overlays/staging
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: caseapp-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

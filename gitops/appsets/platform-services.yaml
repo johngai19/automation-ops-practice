@@ -1,0 +1,39 @@
+---
+# 列表生成器小例：平台侧的固定服务集合，元素逐项写明，
+# 适合数量少、成员稳定的应用组。与 Git 生成器的取舍见正文第 17 章。
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform-services
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - service: ingress-controller
+            namespace: platform-ingress
+            path: gitops/platform/ingress-controller
+          - service: cert-manager
+            namespace: platform-cert
+            path: gitops/platform/cert-manager
+  template:
+    metadata:
+      name: "platform-{{service}}"
+      labels:
+        app.kubernetes.io/part-of: platform
+    spec:
+      project: platform
+      source:
+        repoURL: https://git.example.com/platform/automation-ops-practice.git
+        targetRevision: HEAD
+        path: "{{path}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{namespace}}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true

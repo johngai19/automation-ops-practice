@@ -1,0 +1,103 @@
+name: release
+
+# 发布工作流（第 13 章 13.13 节）：标签触发构建发布包并生成构建证明，
+# 预发部署在自托管运行器上执行，部署前先核对证明，再以 OIDC 令牌
+# 换取的短期凭据完成部署。工作流级权限只给 contents: read，
+# id-token 与 attestations 只在需要它们的作业上单独授予。
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      target_sha:
+        description: "待发布的提交 SHA"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: 构建发布包并生成构建证明
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      package: ${{ steps.package.outputs.package }}
+      digest: ${{ steps.package.outputs.digest }}
+    steps:
+      - name: 检出
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.target_sha || github.sha }}
+
+      - name: 打包发布物
+        id: package
+        run: |
+          package="caseapp-${GITHUB_REF_NAME:-manual}.tar.gz"
+          tar --sort=name --owner=0 --group=0 --numeric-owner \
+            -czf "$package" ansible semaphore pipelines
+          echo "package=$package" >> "$GITHUB_OUTPUT"
+          echo "digest=sha256:$(sha256sum "$package" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: 上传发布包
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-package-${{ github.sha }}
+          path: caseapp-*.tar.gz
+          retention-days: 90
+
+      - name: 生成构建证明
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ steps.package.outputs.package }}
+          subject-digest: ${{ steps.package.outputs.digest }}
+
+  deploy-staging:
+    name: 部署预发并核对证明
+    needs: build
+    runs-on: [case-linux]
+    environment:
+      name: staging
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: 检出
+        uses: actions/checkout@v7
+
+      - name: 下载发布包
+        uses: actions/download-artifact@v8
+        with:
+          name: release-package-${{ github.sha }}
+
+      - name: 核对构建证明
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh attestation verify "${{ needs.build.outputs.package }}" --repo "${{ github.repository }}"
+
+      - name: 以 OIDC 令牌换取部署凭据
+        id: oidc
+        run: |
+          token="$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=case-deploy" | jq -r '.value')"
+          if [ -z "$token" ] || [ "$token" = "null" ]; then
+            echo "OIDC 令牌获取失败" >&2
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+
+      - name: 执行预发部署
+        env:
+          DEPLOY_TOKEN: ${{ steps.oidc.outputs.token }}
+        run: pipelines/github/deploy-with-token.sh staging "${{ needs.build.outputs.package }}"

@@ -1,0 +1,7 @@
+---
+env_name: staging
+require_approval: false
+baseline_app:
+  name: caseapp
+  listen_port: 8080
+  log_level: INFO

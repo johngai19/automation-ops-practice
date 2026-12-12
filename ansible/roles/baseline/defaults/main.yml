@@ -1,0 +1,30 @@
+---
+# baseline 角色的期望状态定义。本文件同时是只读核查通道（playbooks/check.yml）
+# 的比对依据：核查不另抄一份清单，两边共用同一份期望状态。
+#
+# baseline_root 为空时路径落在系统根目录；测试时传入沙箱目录，
+# 角色在两种情形下执行同一组任务。
+baseline_root: ""
+baseline_prefix: "{{ baseline_root }}"
+
+# 提权由任务逐个显式声明，取值集中在本变量：真实环境置 true，
+# 沙箱与本地演练置 false。playbook 与 ansible.cfg 均不做全局提权。
+baseline_become: false
+baseline_become_user: root
+
+baseline_app:
+  name: caseapp
+  listen_port: 8080
+  log_level: INFO
+
+# 期望存在的目录：path 相对 baseline_root，mode 为期望权限位。
+baseline_dirs:
+  - { path: "etc/caseapp", mode: "0755" }
+  - { path: "var/lib/caseapp", mode: "0750" }
+  - { path: "var/log/caseapp", mode: "0750" }
+
+# 期望存在的文件：dest 相对 baseline_root，mode 为期望权限位，
+# 内容由 templates/ 下同名模板渲染（state_files 与模板一一对应）。
+baseline_files:
+  - { dest: "etc/caseapp/app.conf", mode: "0644", template: "app.conf.j2" }
+  - { dest: "etc/caseapp/managed-files.txt", mode: "0644", template: "managed-files.txt.j2" }

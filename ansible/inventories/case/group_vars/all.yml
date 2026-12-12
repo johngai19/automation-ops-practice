@@ -1,0 +1,5 @@
+---
+# 全环境共享变量。环境差异写在各环境组的变量文件中，不在此处分支判断。
+ansible_user: ops
+env_name: unset
+require_approval: false

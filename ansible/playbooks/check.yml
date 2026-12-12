@@ -1,0 +1,46 @@
+---
+# 只读核查通道：只读取目标机状态并与期望定义比对，不做任何修复。
+# 本 playbook 只允许使用只读模块（stat、assert、debug、include_vars），
+# 这一约束由 tests/test_permissions.py 静态检查保证。
+- name: 只读核查基线期望状态
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: 载入期望状态定义
+      ansible.builtin.include_vars:
+        file: ../roles/baseline/defaults/main.yml
+
+    - name: 读取期望目录状态
+      ansible.builtin.stat:
+        path: "{{ baseline_prefix }}/{{ item.path }}"
+      loop: "{{ baseline_dirs }}"
+      register: baseline_dir_stats
+
+    - name: 读取期望文件状态
+      ansible.builtin.stat:
+        path: "{{ baseline_prefix }}/{{ item.dest }}"
+      loop: "{{ baseline_files }}"
+      register: baseline_file_stats
+
+    - name: 断言目录状态符合期望
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.isdir
+          - item.stat.mode == item.item.mode
+        fail_msg: "目录 {{ item.item.path }} 不存在或权限位与期望 {{ item.item.mode }} 不符"
+        quiet: true
+      loop: "{{ baseline_dir_stats.results }}"
+
+    - name: 断言文件状态符合期望
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.mode == item.item.mode
+        fail_msg: "文件 {{ item.item.dest }} 不存在或权限位与期望 {{ item.item.mode }} 不符"
+        quiet: true
+      loop: "{{ baseline_file_stats.results }}"
+
+    - name: 汇总核查结论
+      ansible.builtin.debug:
+        msg: "基线核查通过：{{ baseline_dirs | length }} 个目录、{{ baseline_files | length }} 个文件均符合期望状态"

@@ -1,0 +1,7 @@
+# 本机由 baseline 角色管理的文件清单，核查通道按此清单逐项比对。
+{% for d in baseline_dirs %}
+dir {{ d.path }} {{ d.mode }}
+{% endfor %}
+{% for f in baseline_files %}
+file {{ f.dest }} {{ f.mode }}
+{% endfor %}

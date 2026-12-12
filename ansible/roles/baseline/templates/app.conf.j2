@@ -1,0 +1,5 @@
+# {{ baseline_app.name }} 服务配置，由 Ansible baseline 角色管理，手工修改将在下次执行时被收敛。
+service.name={{ baseline_app.name }}
+service.port={{ baseline_app.listen_port }}
+log.level={{ baseline_app.log_level }}
+environment={{ env_name }}

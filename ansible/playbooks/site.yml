@@ -1,0 +1,8 @@
+---
+# 变更通道入口：把基线期望状态应用到清单内全部主机。
+# play 级别不设提权，提权由角色内任务按最小权限显式声明。
+- name: 应用基线期望状态
+  hosts: all
+  gather_facts: false
+  roles:
+    - baseline

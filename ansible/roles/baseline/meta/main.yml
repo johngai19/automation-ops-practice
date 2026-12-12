@@ -1,0 +1,8 @@
+---
+galaxy_info:
+  role_name: baseline
+  author: automation-ops-practice
+  description: 贯穿案例的基线期望状态角色：目录与配置文件的声明、收敛与核查依据
+  license: MIT
+  min_ansible_version: "2.22"
+dependencies: []

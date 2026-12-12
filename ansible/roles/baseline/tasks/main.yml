@@ -1,0 +1,20 @@
+---
+# 基线角色的全部任务只做一件事：把目标机的文件状态收敛到 defaults 的期望定义。
+# 每个任务都显式声明 become，提权与否由 baseline_become 一处控制。
+- name: 建立期望目录
+  ansible.builtin.file:
+    path: "{{ baseline_prefix }}/{{ item.path }}"
+    state: directory
+    mode: "{{ item.mode }}"
+  loop: "{{ baseline_dirs }}"
+  become: "{{ baseline_become }}"
+  become_user: "{{ baseline_become_user }}"
+
+- name: 渲染期望文件
+  ansible.builtin.template:
+    src: "{{ item.template }}"
+    dest: "{{ baseline_prefix }}/{{ item.dest }}"
+    mode: "{{ item.mode }}"
+  loop: "{{ baseline_files }}"
+  become: "{{ baseline_become }}"
+  become_user: "{{ baseline_become_user }}"

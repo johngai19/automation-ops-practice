@@ -1,0 +1,16 @@
+---
+# east 集群层：在生产环境层之上只登记集群差异。
+# 镜像改指本区域仓库（与 cluster.json 的 registry 参数一致），
+# 副本数与资源请求沿用生产层取值，本层不覆写。
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../overlays/prod
+images:
+  - name: registry.example.com/caseapp
+    newName: registry-east.example.com/caseapp
+labels:
+  - pairs:
+      cluster: east
+      region: east
+    includeSelectors: false

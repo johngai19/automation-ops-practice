@@ -1,0 +1,48 @@
+---
+# 机群应用集：以 Git 文件生成器从各集群目录的 cluster.json 生成应用，
+# 一台集群一份生产应用。新增集群只需在 gitops/multicluster/clusters 下
+# 加一个目录并放入 cluster.json 与对应的 overlays 覆写目录，
+# 应用由生成器产出；目的地登记在 case-fleet 项目内，生成器只产出应用，
+# 不产生目的地权限。
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: caseapp-fleet
+  namespace: argocd
+spec:
+  generators:
+    - git:
+        repoURL: https://git.example.com/platform/automation-ops-practice.git
+        revision: HEAD
+        files:
+          - path: gitops/multicluster/clusters/*/cluster.json
+  template:
+    metadata:
+      name: "caseapp-fleet-{{clusterName}}"
+      labels:
+        app.kubernetes.io/part-of: case
+        cluster: "{{clusterName}}"
+        region: "{{region}}"
+        tier: "{{tier}}"
+    spec:
+      project: case-fleet
+      source:
+        repoURL: https://git.example.com/platform/automation-ops-practice.git
+        targetRevision: "{{targetRevision}}"
+        path: "gitops/multicluster/overlays/{{clusterName}}"
+      destination:
+        server: "{{server}}"
+        namespace: "{{namespace}}"
+      syncPolicy:
+        automated:
+          prune: "{{prune}}"
+          selfHeal: "{{selfHeal}}"
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m

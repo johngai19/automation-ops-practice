@@ -1,0 +1,1 @@
+{"clusterName":"west","namespace":"caseapp-prod","prune":"false","region":"west","registry":"registry-west.example.com","selfHeal":"true","server":"https://edge-west.example.com:6443","targetRevision":"HEAD","tier":"prod"}

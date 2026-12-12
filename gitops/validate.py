@@ -3,7 +3,8 @@
 对 gitops/ 下的全部 YAML 与 JSON 做离线结构断言：文件可解析、对象类型
 在允许集合内、Application 的项目与目的地与 AppProject 的登记一致、
 镜像引用带不可变形态的标签或摘要、ApplicationSet 生成器引用的环境
-参数齐备、Rollout 的金丝雀权重单调递增且分析模板引用存在。
+参数齐备、Rollout 的金丝雀权重单调递增且分析模板引用存在、多集群
+参数齐备且目的地在机群项目内登记。
 
 校验只依赖清单本身，不连接集群。命令行运行退出码为零表示全部通过，
 发现问题时逐条打印并以退出码 1 结束。
@@ -164,6 +165,74 @@ def rollout_problems(documents) -> list[str]:
     return problems
 
 
+def multicluster_problems(root: Path, documents) -> list[str]:
+    """多集群分发的参数与登记对齐（第 19 章）。
+
+    集群参数文件必须给出模板用到的全部参数，clusterName 与目录名一致，
+    集群地址互不重复；每台集群要有对应的覆写目录；机群应用集模板引用
+    的项目必须已登记，且每台集群的目的地在该项目内有登记。
+    """
+    problems = []
+    required = {
+        "clusterName", "server", "region", "tier", "namespace",
+        "targetRevision", "prune", "selfHeal", "registry",
+    }
+    clusters = {}
+    clusters_dir = root / "multicluster" / "clusters"
+    if clusters_dir.is_dir():
+        for path in sorted(clusters_dir.glob("*/cluster.json")):
+            config = json.loads(path.read_text(encoding="utf-8"))
+            missing = required - set(config)
+            if missing:
+                problems.append(f"{path}: 缺少集群参数 {sorted(missing)}")
+            name = config.get("clusterName")
+            if name != path.parent.name:
+                problems.append(f"{path}: clusterName {name} 与目录名 {path.parent.name} 不一致")
+            overlay = root / "multicluster" / "overlays" / str(name) / "kustomization.yaml"
+            if not overlay.is_file():
+                problems.append(f"{path}: 集群 {name} 缺少覆写目录 {overlay}")
+            clusters[str(name)] = config
+    servers = [c.get("server") for c in clusters.values()]
+    if len(servers) != len(set(servers)):
+        problems.append("集群参数中存在重复的 server 地址")
+    projects = {
+        doc["metadata"]["name"]: doc
+        for _, doc in documents
+        if doc.get("kind") == "AppProject"
+    }
+    for _, doc in documents:
+        if doc.get("kind") != "ApplicationSet":
+            continue
+        generators = doc.get("spec", {}).get("generators", [])
+        uses_clusters = any(
+            "git" in g
+            and any(
+                "multicluster/clusters" in f.get("path", "")
+                for f in g["git"].get("files", [])
+            )
+            for g in generators
+        )
+        if not uses_clusters:
+            continue
+        template_spec = doc.get("spec", {}).get("template", {}).get("spec", {})
+        project = projects.get(template_spec.get("project"))
+        if project is None:
+            problems.append(
+                f"{doc['metadata']['name']}: 模板引用的项目 {template_spec.get('project')} 未登记"
+            )
+            continue
+        allowed = {
+            (d.get("server"), d.get("namespace"))
+            for d in project.get("spec", {}).get("destinations", [])
+        }
+        for name, config in clusters.items():
+            if (config.get("server"), config.get("namespace")) not in allowed:
+                problems.append(
+                    f"集群 {name} 的目的地未在项目 {project['metadata']['name']} 内登记"
+                )
+    return problems
+
+
 def validate(root: Path = GITOPS_ROOT) -> list[str]:
     documents = load_documents(root)
     problems = []
@@ -175,6 +244,7 @@ def validate(root: Path = GITOPS_ROOT) -> list[str]:
     problems += application_problems(documents)
     problems += appset_problems(root, documents)
     problems += rollout_problems(documents)
+    problems += multicluster_problems(root, documents)
     return problems
 
 

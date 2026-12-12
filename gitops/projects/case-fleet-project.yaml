@@ -1,0 +1,51 @@
+---
+# 案例应用的机群项目：承载多集群分发的目的地登记。
+# 与单集群的 case 项目分开登记，存量三环境的边界不因分发扩展而改动；
+# 机群侧的目的地、角色与时间窗在本项目内独立评审，爆炸半径与 case 项目隔离。
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: case-fleet
+  namespace: argocd
+spec:
+  description: 案例应用多集群分发的机群项目边界
+  sourceRepos:
+    - https://git.example.com/platform/automation-ops-practice.git
+  destinations:
+    - server: https://edge-east.example.com:6443
+      namespace: caseapp-prod
+    - server: https://edge-west.example.com:6443
+      namespace: caseapp-prod
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ServiceAccount
+    - group: apps
+      kind: Deployment
+    - group: argoproj.io
+      kind: Rollout
+    - group: argoproj.io
+      kind: AnalysisTemplate
+  roles:
+    - name: sync-operator
+      description: 允许手动触发同步与重试，不允许改应用定义
+      policies:
+        - p, proj:case-fleet:sync-operator, applications, sync, case-fleet/*, allow
+        - p, proj:case-fleet:sync-operator, applications, get, case-fleet/*, allow
+    - name: viewer
+      description: 只读查看机群应用与同步状态
+      policies:
+        - p, proj:case-fleet:viewer, applications, get, case-fleet/*, allow
+  syncWindows:
+    - kind: deny
+      schedule: "0 2 * * *"
+      duration: 2h
+      applications:
+        - "caseapp-fleet-*"
+      manualSync: true

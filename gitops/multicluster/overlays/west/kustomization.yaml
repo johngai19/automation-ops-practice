@@ -1,0 +1,31 @@
+---
+# west 集群层：在生产环境层之上登记两处集群差异。
+# 镜像改指本区域仓库（与 cluster.json 的 registry 参数一致）；
+# 该集群当前流量规模较小，副本数降为 2，资源请求随之下调，
+# 两项覆写的回收条件登记在正文第 19 章的差异清单中。
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../overlays/prod
+images:
+  - name: registry.example.com/caseapp
+    newName: registry-west.example.com/caseapp
+labels:
+  - pairs:
+      cluster: west
+      region: west
+    includeSelectors: false
+replicas:
+  - name: caseapp
+    count: 2
+patches:
+  - target:
+      kind: Deployment
+      name: caseapp
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 150m
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: 192Mi

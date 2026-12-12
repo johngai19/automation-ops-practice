@@ -1,0 +1,48 @@
+# 边界判定示例：贯穿案例的批处理报表组件（第 20 章工作例）。
+# 该组件每晚从生产库抽取数据生成经营报表，月末另有人工触发的补算与订正。
+# 判定结论为部分采用：部署与配置纳入 GitOps，补算与数据订正留在流水线的人工通道。
+system: caseapp-batch-report
+date: "2026-12-13"
+criteria:
+  - id: declarative-state
+    veto: true
+    weight: 2
+    verdict: pass
+    note: 部署形态、调度时间与资源配额可由 CronJob 与 ConfigMap 完整声明，无隐藏状态
+  - id: reconcile-idempotent
+    veto: true
+    weight: 2
+    verdict: pass
+    note: 声明重复应用结果一致，报表任务的定义变更不依赖执行顺序
+  - id: cadence-match
+    weight: 2
+    verdict: partial
+    note: 夜间例行调度与调和时延匹配，月末补算由业务事件触发，提交到生效的等待不可接受
+  - id: observable-convergence
+    weight: 1
+    verdict: pass
+    note: 任务定义与配置的收敛状态可由控制器观测，产物生成结果由任务自身状态回报
+  - id: field-ownership
+    weight: 1
+    verdict: partial
+    note: 任务的并发策略字段由集群调度侧按负载调整过，与声明存在字段所有权重叠
+  - id: secrets-carriage
+    weight: 1
+    verdict: pass
+    note: 数据库只读凭据可经外部密钥系统注入，声明侧只登记引用
+  - id: rollback-by-declaration
+    weight: 2
+    verdict: partial
+    note: 定义回退可由声明回退实现，已生成的报表数据产物不在声明范围内，回退不撤销产物
+  - id: review-entry
+    weight: 1
+    verdict: pass
+    note: 调度与口径变更可经合并请求评审进入仓库，业务侧已有评审人
+  - id: scale-fit
+    weight: 1
+    verdict: pass
+    note: 单个任务组件，对象数与变更频率远在控制器承载之内
+  - id: bypass-channel
+    weight: 2
+    verdict: partial
+    note: 补算通道存在但回写纪律靠人工登记，漏记时声明与实际执行不一致

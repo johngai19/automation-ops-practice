@@ -59,7 +59,8 @@ def test_all_kinds_in_allowed_set():
 
 def test_projects_register_both_boundaries():
     names = {doc["metadata"]["name"] for doc in _docs("AppProject")}
-    assert names == {"case", "platform"}
+    # case-fleet 由第七批（第 19 章）加入：机群目的地与单集群项目分开登记。
+    assert names == {"case", "platform", "case-fleet"}
     case = _doc("AppProject", "case")
     namespaces = {d["namespace"] for d in case["spec"]["destinations"]}
     assert namespaces == {"caseapp-dev", "caseapp-staging", "caseapp-prod"}

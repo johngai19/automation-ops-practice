@@ -15,6 +15,7 @@ class StubState:
     def __init__(self):
         self.projects = []
         self.children = {name: {} for name in COLLECTIONS}  # name -> {project_id: [items]}
+        self.keys = {}  # project_id -> [keys]
         self.tasks = {}
         self.next_id = 100
         self.write_count = 0
@@ -51,11 +52,13 @@ def _make_handler(state: StubState):
                 return self._send(401, {"error": "unauthorized"})
             if self.path == "/api/projects":
                 return self._send(200, state.projects)
-            match = re.fullmatch(r"/api/project/(\d+)/(repositories|inventory|environment|templates|tasks)", self.path)
+            match = re.fullmatch(r"/api/project/(\d+)/(repositories|inventory|environment|templates|tasks|keys)", self.path)
             if match:
                 project_id, kind = int(match.group(1)), match.group(2)
                 if kind == "tasks":
                     return self._send(200, state.tasks.get(project_id, []))
+                if kind == "keys":
+                    return self._send(200, state.keys.get(project_id, []))
                 return self._send(200, state.children[kind].get(project_id, []))
             return self._send(404, {"error": "not found"})
 
@@ -67,10 +70,24 @@ def _make_handler(state: StubState):
                 state.write_count += 1
                 item = dict(payload, id=state.alloc_id())
                 state.projects.append(item)
+                # 与真实平台一致：项目创建时自带一个 None 密钥
+                state.keys[item["id"]] = [
+                    {"id": state.alloc_id(), "name": "None", "type": "none",
+                     "project_id": item["id"]}
+                ]
                 return self._send(200, item)
             match = re.fullmatch(r"/api/project/(\d+)/(repositories|inventory|environment|templates|tasks)", self.path)
             if match:
                 project_id, kind = int(match.group(1)), match.group(2)
+                # 与真实平台一致：仓库创建时 ssh_key_id 为空返回 404
+                if kind == "repositories" and payload.get("ssh_key_id") is None:
+                    return self._send(404, {"error": "not found"})
+                # 与真实平台一致：模板 arguments 必须是合法 JSON 字符串
+                if kind == "templates":
+                    try:
+                        json.loads(payload.get("arguments", ""))
+                    except (TypeError, ValueError):
+                        return self._send(400, {"error": "template arguments must be valid JSON"})
                 state.write_count += 1
                 item = dict(payload, id=state.alloc_id())
                 if kind == "tasks":

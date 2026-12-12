@@ -53,6 +53,10 @@ class SemaphoreClient:
     def create_project(self, payload):
         return self._request("POST", "/api/projects", payload)
 
+    # 访问密钥 --------------------------------------------------------------
+    def list_keys(self, project_id: int):
+        return self._request("GET", f"/api/project/{project_id}/keys") or []
+
     # 仓库 ----------------------------------------------------------------
     def list_repositories(self, project_id: int):
         return self._request("GET", f"/api/project/{project_id}/repositories") or []

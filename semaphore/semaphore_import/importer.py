@@ -48,9 +48,12 @@ class Importer:
         report = ImportReport()
         project = self._ensure_project(definitions["project"], report)
         project_id = project["id"]
-        repository = self._ensure_repository(project_id, definitions["repository"], report)
+        none_key_id = self._none_key_id(project_id)
+        repository = self._ensure_repository(
+            project_id, definitions["repository"], none_key_id, report
+        )
         inventories = {
-            spec["name"]: self._ensure_inventory(project_id, spec, report)
+            spec["name"]: self._ensure_inventory(project_id, spec, none_key_id, report)
             for spec in definitions.get("inventories", [])
         }
         environments = {
@@ -78,8 +81,17 @@ class Importer:
         report.record("created", f"project:{spec['name']}")
         return created
 
+    # 访问密钥 --------------------------------------------------------------
+    def _none_key_id(self, project_id):
+        """项目内置的 None 密钥编号。仓库与清单创建时必须引用它：
+        ssh_key_id 为空时 Semaphore 2.20 的接口返回 404，不给出校验提示。"""
+        for key in self.client.list_keys(project_id):
+            if key.get("type") == "none":
+                return key["id"]
+        raise ValueError(f"项目 {project_id} 缺少内置的 None 密钥")
+
     # 仓库 ----------------------------------------------------------------
-    def _ensure_repository(self, project_id, spec, report):
+    def _ensure_repository(self, project_id, spec, none_key_id, report):
         existing = _by_name(self.client.list_repositories(project_id), spec["name"])
         if existing:
             report.record("unchanged", f"repository:{spec['name']}")
@@ -89,14 +101,14 @@ class Importer:
             "name": spec["name"],
             "git_url": spec["git_url"],
             "git_branch": spec.get("git_branch", "main"),
-            "ssh_key_id": None,
+            "ssh_key_id": none_key_id,
         }
         created = self.client.create_repository(project_id, payload)
         report.record("created", f"repository:{spec['name']}")
         return created
 
     # 清单 ----------------------------------------------------------------
-    def _ensure_inventory(self, project_id, spec, report):
+    def _ensure_inventory(self, project_id, spec, none_key_id, report):
         existing = _by_name(self.client.list_inventory(project_id), spec["name"])
         if existing:
             report.record("unchanged", f"inventory:{spec['name']}")
@@ -106,7 +118,7 @@ class Importer:
             "name": spec["name"],
             "type": spec.get("type", "static"),
             "inventory": spec.get("inventory", ""),
-            "ssh_key_id": None,
+            "ssh_key_id": none_key_id,
             "become_key_id": None,
         }
         created = self.client.create_inventory(project_id, payload)
@@ -149,10 +161,12 @@ class Importer:
             "repository_id": repository["id"],
             "environment_id": environments[spec["environment"]]["id"],
             "description": spec.get("description", ""),
-            "arguments": "",
+            # Semaphore 2.20 要求 arguments 为合法 JSON 字符串，空串返回 400
+            "arguments": spec.get("arguments", "[]"),
+            # 2.20 的应用类型字段名为 app；缺失时任务执行报 exec: no command
+            "app": spec.get("app", "ansible"),
             "allow_override_args": True,
             "suppress_success_alerts": True,
-            "type": "",
             "autorun": False,
         }
 
@@ -163,6 +177,8 @@ class Importer:
         "repository_id",
         "environment_id",
         "description",
+        "arguments",
+        "app",
     )
 
     def _ensure_template(self, project_id, spec, repository, inventories, environments, report):

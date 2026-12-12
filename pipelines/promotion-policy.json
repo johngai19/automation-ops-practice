@@ -1,0 +1,31 @@
+{
+  "environments": {
+    "dev": {
+      "require_tests": true,
+      "scan": {},
+      "require_sbom": false,
+      "require_signature": false,
+      "require_attestation": false
+    },
+    "staging": {
+      "require_tests": true,
+      "scan": {
+        "CRITICAL": 0,
+        "HIGH": 5
+      },
+      "require_sbom": true,
+      "require_signature": false,
+      "require_attestation": false
+    },
+    "prod": {
+      "require_tests": true,
+      "scan": {
+        "CRITICAL": 0,
+        "HIGH": 0
+      },
+      "require_sbom": true,
+      "require_signature": true,
+      "require_attestation": true
+    }
+  }
+}

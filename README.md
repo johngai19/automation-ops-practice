@@ -19,12 +19,13 @@ pip install -r requirements-dev.txt
 
 | 目录 | 内容 |
 |---|---|
-| `ansible/` | 贯穿案例的清单、playbook 与角色：基线期望状态、只读核查通道 |
-| `semaphore/` | Semaphore 模板、变量组与工作流的声明式定义及导入脚本（第二部分起） |
+| `ansible/` | 贯穿案例的清单、playbook 与角色：基线期望状态、只读核查通道、应用服务角色、自有集合 |
+| `semaphore/` | Semaphore 声明式定义与导入、审计导出工具 |
+| `tools/` | 存量迁移工具：INI 清单转换器与样本 |
 | `pipelines/` | GitLab CI 与 GitHub Actions 两套等价流水线（第三部分起） |
 | `gitops/` | Argo CD 的 Application、ApplicationSet 与多环境分层目录（第四部分起） |
 | `agent/` | 运维 Agent 专题代码：MCP 客户端、审批流、权限策略与评测（第六部分起） |
-| `tests/` | 单元与集成测试：语法、清单结构、幂等与收敛、权限模型静态检查 |
+| `tests/` | 单元与集成测试：语法、清单与变量分层、幂等与收敛、权限模型、Semaphore 导入与审计、迁移工具 |
 
 ## 运行测试
 

@@ -1,0 +1,16 @@
+[Unit]
+Description={{ app_service_name }} application service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ app_service_user }}
+Group={{ app_service_group }}
+EnvironmentFile=/etc/{{ app_service_name }}/app.env
+ExecStart=/usr/local/bin/{{ app_service_name }} serve --port {{ app_listen_port }}
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

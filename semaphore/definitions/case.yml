@@ -1,0 +1,52 @@
+# Semaphore 声明式定义：贯穿案例的项目、仓库、清单、环境与模板。
+# 本文件是编排平台对象的期望状态，导入脚本（semaphore_import）按名对齐，
+# 重复执行收敛到本文件描述的状态。凭据不写在本文件中：仓库为公开仓，
+# 清单使用静态内容，模板运行参数经环境变量组给出。
+project:
+  name: caseops
+  alert: false
+  max_parallel_tasks: 4
+
+repository:
+  name: automation-ops-practice
+  git_url: "https://github.com/johngai19/automation-ops-practice.git"
+  git_branch: main
+
+# 静态清单：编排平台本机执行的演练与核查目标。真实环境的清单改为
+# 指向案例清单文件或动态清单脚本，模板结构不变。
+inventories:
+  - name: local-sandbox
+    type: static
+    inventory: |
+      localhost ansible_connection=local
+
+# 环境即变量组：extra vars 以 JSON 给出，与清单分组变量是同一组取值的
+# 两个入口，生产模板的环境取值必须与 inventories/case 的分组变量对账。
+environments:
+  - name: sandbox
+    json:
+      env_name: sandbox
+      baseline_root: /tmp/semaphore-case-root
+      app_root: /tmp/semaphore-case-root
+      baseline_become: false
+      app_become: false
+      app_manage_accounts: false
+      app_manage_service: false
+    env: {}
+
+templates:
+  - name: 基线应用
+    playbook: ansible/playbooks/site.yml
+    inventory: local-sandbox
+    environment: sandbox
+    description: 把基线期望状态应用到沙箱目标
+  - name: 基线核查
+    playbook: ansible/playbooks/check.yml
+    inventory: local-sandbox
+    environment: sandbox
+    description: 只读核查基线期望状态，不做修复
+  - name: 应用部署
+    playbook: ansible/playbooks/deploy.yml
+    inventory: local-sandbox
+    environment: sandbox
+    description: 把基线与应用服务期望状态分批送达应用主机

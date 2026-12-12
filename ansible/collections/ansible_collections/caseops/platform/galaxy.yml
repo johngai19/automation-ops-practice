@@ -1,0 +1,17 @@
+---
+namespace: caseops
+name: platform
+version: 1.0.0
+readme: README.md
+authors:
+  - automation-ops-practice
+description: 案例平台集合，收纳跨角色复用的插件与组件
+license:
+  - MIT
+tags:
+  - caseops
+  - platform
+dependencies: {}
+repository: https://github.com/johngai19/automation-ops-practice
+build_ignore:
+  - "*.tar.gz"

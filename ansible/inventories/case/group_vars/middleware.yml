@@ -1,0 +1,5 @@
+---
+# 职能维度变量：中间件类主机共享。分组优先级与 app 组同级，低于环境组。
+ansible_group_priority: 10
+service_tier: middleware
+log_retention_days: 21

@@ -1,0 +1,30 @@
+---
+# baseline 角色的 Molecule 场景：default 驱动（非托管形态），本机
+# local 连接，期望状态落在 /tmp 下的沙箱根，场景结束时由 destroy 清理。
+driver:
+  name: default
+  options:
+    managed: false
+platforms:
+  - name: localhost
+provisioner:
+  name: ansible
+  env:
+    # MOLECULE_PROJECT_DIRECTORY 在角色内运行场景时即角色目录本身。
+    ANSIBLE_ROLES_PATH: "${MOLECULE_PROJECT_DIRECTORY}/.."
+    ANSIBLE_COLLECTIONS_PATH: "${MOLECULE_PROJECT_DIRECTORY}/../../collections"
+  inventory:
+    host_vars:
+      localhost:
+        ansible_connection: local
+scenario:
+  name: default
+  test_sequence:
+    - destroy
+    - syntax
+    - converge
+    - idempotence
+    - verify
+    - destroy
+verifier:
+  name: ansible

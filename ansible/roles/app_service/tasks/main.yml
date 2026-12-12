@@ -1,0 +1,24 @@
+---
+# 任务按阶段拆分到三个文件，主文件只负责编排与前置校验。
+# 阶段选择以 tags 完成：include 与阶段内任务两侧都声明同一组 tags，
+# --tags 命中阶段时先加载文件、再执行文件内带相同 tags 的任务。
+- name: 校验运行前提
+  ansible.builtin.assert:
+    that:
+      - baseline_app is defined
+      - baseline_app.name is defined
+      - baseline_app.listen_port is defined
+    fail_msg: "app_service 依赖 baseline 角色提供的 baseline_app 变量，请先应用 baseline 角色"
+  tags: [app, always]
+
+- name: 账号阶段
+  ansible.builtin.include_tasks: accounts.yml
+  tags: [app, accounts]
+
+- name: 配置阶段
+  ansible.builtin.include_tasks: config.yml
+  tags: [app, config]
+
+- name: 服务阶段
+  ansible.builtin.include_tasks: service.yml
+  tags: [app, service]

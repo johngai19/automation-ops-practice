@@ -1,7 +1,9 @@
 ---
 # 生产环境：变更类执行进入审批门（require_approval），其余环境不设此门。
+ansible_group_priority: 20
 env_name: prod
 require_approval: true
+log_retention_days: 30
 baseline_app:
   name: caseapp
   listen_port: 8080

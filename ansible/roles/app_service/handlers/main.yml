@@ -1,0 +1,21 @@
+---
+# 处理器按主题挂接：渲染任务 notify 的是主题名而非处理器名，
+# 处理器的具体实现调整时，任务侧不需要改动。
+# 服务动作受 app_manage_service 控制，与服务阶段同一开关。
+- name: 重启应用服务
+  ansible.builtin.service:
+    name: "{{ app_service_name }}"
+    state: restarted
+  when: app_manage_service
+  become: "{{ app_become }}"
+  become_user: "{{ app_become_user }}"
+  listen: restart caseapp
+
+- name: 重载应用服务
+  ansible.builtin.service:
+    name: "{{ app_service_name }}"
+    state: reloaded
+  when: app_manage_service
+  become: "{{ app_become }}"
+  become_user: "{{ app_become_user }}"
+  listen: reload caseapp

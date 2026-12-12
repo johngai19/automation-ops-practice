@@ -1,0 +1,13 @@
+---
+# 服务阶段：使服务处于启用且运行状态。沙箱与演练环境以
+# app_manage_service 关闭本阶段，文件类期望状态仍照常收敛。
+- name: 确保服务启用并运行
+  ansible.builtin.service:
+    name: "{{ app_service_name }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: app_manage_service
+  become: "{{ app_become }}"
+  become_user: "{{ app_become_user }}"
+  tags: [app, service]

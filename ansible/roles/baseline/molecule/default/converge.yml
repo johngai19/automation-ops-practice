@@ -1,0 +1,10 @@
+---
+# 把基线期望状态应用到沙箱根。路径固定，保证幂等步骤的复跑面对同一目标。
+- name: 应用基线期望状态到沙箱根
+  hosts: all
+  gather_facts: false
+  vars:
+    baseline_root: /tmp/molecule-baseline-root
+    env_name: molecule
+  roles:
+    - baseline

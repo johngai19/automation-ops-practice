@@ -1,0 +1,25 @@
+---
+# 账号阶段：为应用服务建立专用系统账号。账号由身份系统统一管理的
+# 环境以 app_manage_accounts 关闭本阶段，口径与第 3 章的执行身份分离一致。
+- name: 建立应用服务组
+  ansible.builtin.group:
+    name: "{{ app_service_group }}"
+    system: true
+    state: present
+  when: app_manage_accounts
+  become: "{{ app_become }}"
+  become_user: "{{ app_become_user }}"
+  tags: [app, accounts]
+
+- name: 建立应用服务账号
+  ansible.builtin.user:
+    name: "{{ app_service_user }}"
+    group: "{{ app_service_group }}"
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+    state: present
+  when: app_manage_accounts
+  become: "{{ app_become }}"
+  become_user: "{{ app_become_user }}"
+  tags: [app, accounts]

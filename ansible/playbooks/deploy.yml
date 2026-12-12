@@ -1,0 +1,12 @@
+---
+# 应用发布通道：把基线与应用服务的期望状态分批送达应用主机。
+# serial 限定单批主机数，单批失败比例超过 max_fail_percentage 时
+# 后续批次不再执行；play 级别不设提权，口径与 site.yml 相同。
+- name: 部署应用服务
+  hosts: app
+  gather_facts: false
+  serial: 2
+  max_fail_percentage: 25
+  roles:
+    - baseline
+    - app_service

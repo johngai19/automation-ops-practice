@@ -1,0 +1,5 @@
+---
+# 角色内部常量：路径由服务名推导，不接受清单层覆盖。
+# 需要调整取值时改 defaults，vars 只放推导规则。
+app_env_dest: "etc/{{ app_service_name }}/app.env"
+app_unit_dest: "etc/systemd/system/{{ app_service_name }}.service"

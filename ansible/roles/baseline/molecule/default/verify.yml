@@ -1,0 +1,41 @@
+---
+# 核查沙箱根内的期望状态：目录与文件存在，权限位与内容符合角色定义。
+# 期望定义直接读角色 defaults，与 converge 用同一份来源，不另抄一份。
+- name: 核查基线期望状态
+  hosts: all
+  gather_facts: false
+  vars:
+    # 不用 baseline_root 命名：include_vars 载入的角色 defaults 会覆盖
+    # play vars 同名变量，沙箱根必须用独立变量名保存。
+    verify_root: /tmp/molecule-baseline-root
+  tasks:
+    - name: 载入角色期望状态定义
+      ansible.builtin.include_vars:
+        file: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}/defaults/main.yml"
+
+    - name: 读取期望目录状态
+      ansible.builtin.stat:
+        path: "{{ verify_root }}/{{ item.path }}"
+      loop: "{{ baseline_dirs }}"
+      register: dir_stats
+
+    - name: 断言目录状态符合期望
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.mode == item.item.mode
+        fail_msg: "目录 {{ item.item.path }} 状态与期望不符"
+        quiet: true
+      loop: "{{ dir_stats.results }}"
+
+    - name: 读取应用配置内容
+      ansible.builtin.slurp:
+        src: "{{ verify_root }}/etc/caseapp/app.conf"
+      register: app_conf_raw
+
+    - name: 断言配置内容来自模板渲染
+      ansible.builtin.assert:
+        that:
+          - "'environment=molecule' in (app_conf_raw.content | b64decode)"
+        fail_msg: "app.conf 内容与模板渲染结果不符"
+        quiet: true

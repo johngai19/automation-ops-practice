@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  role_name: app_service
+  author: automation-ops-practice
+  description: 贯穿案例的应用服务角色：运行目录、环境文件、systemd 单元与服务状态
+  license: MIT
+  min_ansible_version: "2.22"
+# 应用服务的运行参数取自基线角色的 baseline_app，依赖在此声明，
+# 单独引用本角色时基线角色会先被应用。
+dependencies:
+  - role: baseline

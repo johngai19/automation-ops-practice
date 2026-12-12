@@ -1,0 +1,32 @@
+---
+# 配置阶段：建立运行目录，渲染环境文件与 systemd 单元。
+# 两个渲染任务都以 notify 挂接处理器，内容不变时不触发任何服务动作。
+- name: 建立应用运行目录
+  ansible.builtin.file:
+    path: "{{ app_prefix }}/{{ item.path }}"
+    state: directory
+    mode: "{{ item.mode }}"
+  loop: "{{ app_dirs }}"
+  become: "{{ app_become }}"
+  become_user: "{{ app_become_user }}"
+  tags: [app, config]
+
+- name: 渲染应用环境文件
+  ansible.builtin.template:
+    src: app.env.j2
+    dest: "{{ app_prefix }}/{{ app_env_dest }}"
+    mode: "0640"
+  notify: restart caseapp
+  become: "{{ app_become }}"
+  become_user: "{{ app_become_user }}"
+  tags: [app, config]
+
+- name: 渲染 systemd 单元
+  ansible.builtin.template:
+    src: caseapp.service.j2
+    dest: "{{ app_prefix }}/{{ app_unit_dest }}"
+    mode: "0644"
+  notify: restart caseapp
+  become: "{{ app_become }}"
+  become_user: "{{ app_become_user }}"
+  tags: [app, config]

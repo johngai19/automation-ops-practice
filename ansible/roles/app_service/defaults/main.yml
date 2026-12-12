@@ -1,0 +1,36 @@
+---
+# app_service 角色的期望状态：应用运行目录、环境文件与 systemd 单元。
+# 与 baseline 相同的沙箱口径：app_root 为空时路径落在系统根目录，
+# 测试时传入沙箱目录，角色在两种情形下执行同一组任务。
+app_root: ""
+app_prefix: "{{ app_root }}"
+
+# 提权与系统级动作的开关集中在此处，口径与 baseline_become 相同：
+# 真实环境按默认值执行；账号由身份系统统一管理的环境关闭账号任务；
+# 沙箱与本地演练关闭账号与服务两类系统级动作。
+app_become: false
+app_become_user: root
+app_manage_accounts: true
+app_manage_service: true
+
+# 服务名与运行参数取自 baseline 角色的 baseline_app，两处定义不重复维护。
+app_service_name: "{{ baseline_app.name }}"
+app_service_user: "{{ baseline_app.name }}"
+app_service_group: "{{ baseline_app.name }}"
+app_listen_port: "{{ baseline_app.listen_port }}"
+app_log_level: "{{ baseline_app.log_level }}"
+
+# 应用运行目录：releases 存放各版本制品，shared 存放跨版本共享数据；
+# systemd 单元目录一并声明，保证单元文件渲染前其父目录必然存在。
+app_dirs:
+  - { path: "var/lib/{{ app_service_name }}/releases", mode: "0755" }
+  - { path: "var/lib/{{ app_service_name }}/shared", mode: "0750" }
+  - { path: "etc/systemd/system", mode: "0755" }
+
+# 写入环境文件的键值。APP_INSTANCE 由 caseops.platform 集合的命名过滤器
+# 按业务键与环境名推导，同一业务键在同一环境永远得到同一名字。
+app_env:
+  APP_HOME: "/var/lib/{{ app_service_name }}"
+  APP_PORT: "{{ app_listen_port }}"
+  APP_LOG_LEVEL: "{{ app_log_level }}"
+  APP_INSTANCE: "{{ app_service_name | caseops.platform.caseops_name(env_name) }}"

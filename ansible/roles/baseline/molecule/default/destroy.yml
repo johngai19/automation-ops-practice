@@ -1,0 +1,10 @@
+---
+# 清理沙箱根，保证每次场景运行从空目录开始。
+- name: 清理 Molecule 沙箱根
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: 删除沙箱根
+      ansible.builtin.file:
+        path: /tmp/molecule-baseline-root
+        state: absent

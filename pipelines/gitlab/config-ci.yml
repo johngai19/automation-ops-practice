@@ -1,0 +1,66 @@
+stages:
+  - static
+  - sandbox
+  - scenario
+
+default:
+  image: python:3.13
+  cache:
+    key:
+      files:
+        - requirements-dev.txt
+    paths:
+      - .cache/pip
+  before_script:
+    - python -m pip install --cache-dir .cache/pip -r requirements-dev.txt
+
+variables:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PYTHONUNBUFFERED: "1"
+
+syntax-and-structure:
+  stage: static
+  script:
+    - >
+      python -m pytest
+      tests/test_syntax.py
+      tests/test_inventory.py
+      tests/test_permissions.py
+      --junitxml=reports/static.xml
+  artifacts:
+    when: always
+    reports:
+      junit: reports/static.xml
+    paths:
+      - reports/
+    expire_in: 30 days
+
+sandbox-converge:
+  stage: sandbox
+  script:
+    - >
+      python -m pytest
+      tests/test_idempotence.py
+      --junitxml=reports/sandbox.xml
+  artifacts:
+    when: always
+    reports:
+      junit: reports/sandbox.xml
+    paths:
+      - reports/
+    expire_in: 30 days
+
+molecule-scenario:
+  stage: scenario
+  script:
+    - cd ansible/roles/baseline
+    - molecule test --scenario-name default
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  artifacts:
+    when: always
+    paths:
+      - ansible/roles/baseline/.molecule/
+    expire_in: 30 days

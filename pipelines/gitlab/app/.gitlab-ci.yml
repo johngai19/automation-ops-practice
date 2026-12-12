@@ -1,0 +1,159 @@
+stages:
+  - lint
+  - test
+  - build
+  - verify
+  - deploy
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
+
+default:
+  image: registry.example.com/caseapp/toolchain:2026.12
+  tags:
+    - docker
+    - build
+  retry:
+    max: 1
+    when: runner_system_failure
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  IMAGE_NAME: "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+
+lint:config:
+  stage: lint
+  script:
+    - yamllint .gitlab-ci.yml
+    - ./ci/check-structure.sh
+
+.test-base:
+  stage: test
+  cache:
+    key:
+      files:
+        - requirements-dev.txt
+    paths:
+      - .cache/pip
+    policy: pull
+  before_script:
+    - pip install -r requirements-dev.txt
+
+test:unit:
+  extends: .test-base
+  script:
+    - pytest -q tests/unit --junitxml=unit.xml
+  artifacts:
+    when: always
+    reports:
+      junit: unit.xml
+    expire_in: 3 days
+
+test:integration:
+  extends: .test-base
+  script:
+    - pytest -q tests/integration --junitxml=integration.xml
+  artifacts:
+    when: always
+    reports:
+      junit: integration.xml
+    expire_in: 3 days
+
+cache:warm:
+  stage: lint
+  cache:
+    key:
+      files:
+        - requirements-dev.txt
+    paths:
+      - .cache/pip
+    policy: push
+  script:
+    - pip install -r requirements-dev.txt
+
+build:image:
+  stage: build
+  needs:
+    - job: test:unit
+    - job: test:integration
+  script:
+    - docker build -t "$IMAGE_NAME" .
+    - docker push "$IMAGE_NAME"
+    - echo "IMAGE_NAME=$IMAGE_NAME" > image.env
+    - echo "IMAGE_DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE_NAME")" >> image.env
+  artifacts:
+    reports:
+      dotenv: image.env
+
+verify:image:
+  stage: verify
+  needs:
+    - job: build:image
+      artifacts: true
+  script:
+    - ./ci/verify-image.sh "$IMAGE_DIGEST"
+    - ./ci/scan-image.sh "$IMAGE_DIGEST"
+
+deploy:review:
+  stage: deploy
+  needs:
+    - job: verify:image
+  script:
+    - ./deploy.sh "review-$CI_COMMIT_REF_SLUG" "$IMAGE_DIGEST"
+  environment:
+    name: review/$CI_COMMIT_REF_SLUG
+    url: https://$CI_COMMIT_REF_SLUG.review.example.com
+    on_stop: stop:review
+    auto_stop_in: 3 days
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+stop:review:
+  stage: deploy
+  script:
+    - ./teardown.sh "review-$CI_COMMIT_REF_SLUG"
+  environment:
+    name: review/$CI_COMMIT_REF_SLUG
+    action: stop
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+
+deploy:staging:
+  stage: deploy
+  needs:
+    - job: verify:image
+  tags:
+    - deploy
+  resource_group: staging
+  script:
+    - ./deploy.sh staging "$IMAGE_DIGEST"
+  environment:
+    name: staging
+    url: https://staging.example.com
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+deploy:production:
+  stage: deploy
+  needs:
+    - job: deploy:staging
+  tags:
+    - deploy
+  resource_group: production
+  script:
+    - ./deploy.sh production "$IMAGE_DIGEST"
+  environment:
+    name: production
+    url: https://example.com
+  rules:
+    - if: '$CI_COMMIT_TAG'
+      when: manual
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+    - when: never

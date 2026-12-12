@@ -1,0 +1,14 @@
+# 动作钉版清单（第 11 章 11.8、11.13 节）。
+# 官方动作在定义文件里可以主版本标签引用，本清单登记其对应的完整提交 SHA；
+# 生产仓落仓时按本清单把引用替换为 SHA 形式。SHA 于 2026-12-13 经
+# GitHub API 的 git/ref/tags 端点回读核对，类型均为 commit。
+actions:
+  - name: actions/checkout
+    version: v7.0.1
+    sha: 3d3c42e5aac5ba805825da76410c181273ba90b1
+  - name: actions/setup-node
+    version: v7
+    sha: 8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+  - name: actions/upload-artifact
+    version: v4
+    sha: ea165f8d65b6e75b540449e92b4886f43607fa02

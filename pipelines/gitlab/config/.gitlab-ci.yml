@@ -1,0 +1,100 @@
+stages:
+  - lint
+  - test
+  - verify
+  - promote
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+
+default:
+  image: registry.example.com/caseapp/toolchain:2026.12
+  tags:
+    - docker
+    - build
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+lint:syntax:
+  stage: lint
+  script:
+    - ansible-playbook --syntax-check ansible/site.yml
+    - ansible-playbook --syntax-check ansible/check.yml
+    - ansible-lint ansible/
+
+test:structure:
+  stage: test
+  cache:
+    key:
+      files:
+        - requirements-dev.txt
+    paths:
+      - .cache/pip
+  script:
+    - pip install -r requirements-dev.txt
+    - pytest -q tests/test_syntax.py tests/test_inventory.py tests/test_permissions.py
+
+test:converge:
+  stage: test
+  cache:
+    key:
+      files:
+        - requirements-dev.txt
+    paths:
+      - .cache/pip
+  script:
+    - pip install -r requirements-dev.txt
+    - pytest -q tests/test_idempotence.py
+    - molecule test -s default
+  artifacts:
+    when: always
+    paths:
+      - molecule-report/
+    expire_in: 3 days
+
+verify:dev:
+  stage: verify
+  tags:
+    - deploy
+  resource_group: dev
+  script:
+    - ./ci/apply-and-check.sh dev
+  environment:
+    name: dev
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+promote:staging:
+  stage: promote
+  needs:
+    - job: verify:dev
+  tags:
+    - deploy
+  resource_group: staging
+  script:
+    - ./ci/apply-and-check.sh staging
+  environment:
+    name: staging
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+promote:production:
+  stage: promote
+  needs:
+    - job: promote:staging
+  tags:
+    - deploy
+  resource_group: production
+  script:
+    - ./ci/apply-and-check.sh production
+  environment:
+    name: production
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+    - when: never

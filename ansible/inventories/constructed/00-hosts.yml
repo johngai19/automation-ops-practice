@@ -1,0 +1,26 @@
+---
+# constructed 演示的基础清单：只给主机与属性，不直接写分组。
+# 环境与职能两个维度以主机属性 case_env、case_func 形式给出，
+# 分组由同目录的 10-constructed.yml 在加载期推导（见第 6 章）。
+all:
+  hosts:
+    dev-app-01:
+      ansible_host: 192.0.2.11
+      case_env: dev
+      case_func: app
+    dev-mw-01:
+      ansible_host: 192.0.2.12
+      case_env: dev
+      case_func: middleware
+    stg-app-01:
+      ansible_host: 192.0.2.21
+      case_env: staging
+      case_func: app
+    prod-app-01:
+      ansible_host: 192.0.2.31
+      case_env: prod
+      case_func: app
+    prod-mw-01:
+      ansible_host: 192.0.2.33
+      case_env: prod
+      case_func: middleware

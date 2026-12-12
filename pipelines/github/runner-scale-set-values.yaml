@@ -1,0 +1,19 @@
+githubConfigUrl: "https://github.com/example-org/automation-ops-practice"
+githubConfigSecret: arc-runner-secret
+runnerGroup: "case-runners"
+minRunners: 0
+maxRunners: 4
+runnerScaleSetName: "case-linux"
+template:
+  spec:
+    containers:
+      - name: runner
+        image: ghcr.io/actions/actions-runner:2.338.2
+        command: ["/home/runner/run.sh"]
+        resources:
+          requests:
+            cpu: "1"
+            memory: "2Gi"
+          limits:
+            cpu: "2"
+            memory: "4Gi"

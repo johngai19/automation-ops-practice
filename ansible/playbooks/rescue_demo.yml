@@ -1,0 +1,51 @@
+---
+# 错误处理演示通道：展示 block/rescue/always 的事务式任务组形态。
+# 本 playbook 不属于三条生产通道，它把「一组动作要么整体完成、要么
+# 进入处置」写成可运行的最小结构，供第 5 章错误处理一节引用。
+# 执行入口变量：
+#   rescue_demo_root  沙箱根目录（必填，期望状态落在此目录下）
+#   rescue_demo_fail  为 true 时主任务组内的受检动作失败，触发 rescue
+# play 级别不设提权，口径与 site.yml 相同。
+- name: 演示事务式任务组的失败处置
+  hosts: all
+  gather_facts: false
+  vars:
+    rescue_demo_fail: false
+    rescue_demo_dir: "{{ rescue_demo_root }}/var/lib/caseapp"
+    rescue_demo_state: "{{ rescue_demo_dir }}/release.state"
+    rescue_demo_marker: "{{ rescue_demo_dir }}/last-run.marker"
+  tasks:
+    - name: 建立演示目录
+      ansible.builtin.file:
+        path: "{{ rescue_demo_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: 写入发布状态
+      block:
+        - name: 校验待发布制品
+          ansible.builtin.fail:
+            msg: "制品校验未通过（演示注入的失败）"
+          when: rescue_demo_fail
+
+        - name: 落盘发布状态
+          ansible.builtin.copy:
+            dest: "{{ rescue_demo_state }}"
+            content: "state=released\n"
+            mode: "0644"
+      rescue:
+        - name: 记录失败并保留现场
+          ansible.builtin.copy:
+            dest: "{{ rescue_demo_state }}"
+            content: "state=held\n"
+            mode: "0644"
+
+        - name: 报告处置结果
+          ansible.builtin.debug:
+            msg: "主任务组失败，已进入 rescue：发布状态置为 held，等待人工处置"
+      always:
+        - name: 写入本次执行标记
+          ansible.builtin.copy:
+            dest: "{{ rescue_demo_marker }}"
+            content: "run=finished\n"
+            mode: "0644"

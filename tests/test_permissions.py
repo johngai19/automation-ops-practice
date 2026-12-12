@@ -16,7 +16,7 @@ TASK_CONTROL_KEYS = {
     "tags", "notify", "args", "environment", "delegate_to", "run_once",
 }
 
-READONLY_MODULES = {"include_vars", "stat", "assert", "debug", "set_fact"}
+READONLY_MODULES = {"include_vars", "stat", "slurp", "assert", "debug", "set_fact"}
 
 
 def _load_yaml(path: Path):

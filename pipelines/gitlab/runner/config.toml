@@ -1,0 +1,15 @@
+concurrent = 4
+check_interval = 0
+
+[[runners]]
+  name = "build-node-01"
+  url = "https://gitlab.example.com/"
+  executor = "docker"
+  [runners.docker]
+    image = "registry.example.com/caseapp/toolchain:2026.12"
+    privileged = false
+    volumes = ["/cache"]
+    pull_policy = ["if-not-present"]
+  [runners.cache]
+    Type = "s3"
+    Shared = true

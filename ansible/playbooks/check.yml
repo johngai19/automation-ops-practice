@@ -1,7 +1,9 @@
 ---
 # 只读核查通道：只读取目标机状态并与期望定义比对，不做任何修复。
-# 本 playbook 只允许使用只读模块（stat、assert、debug、include_vars），
+# 本 playbook 只允许使用只读模块（stat、slurp、assert、debug、include_vars），
 # 这一约束由 tests/test_permissions.py 静态检查保证。
+# 文件内容比对在控制端完成：slurp 读回目标文件，期望内容由同一模板
+# 在控制端渲染（lookup），两边都只是读取与计算，不写目标机。
 - name: 只读核查基线期望状态
   hosts: all
   gather_facts: false
@@ -40,6 +42,20 @@
         fail_msg: "文件 {{ item.item.dest }} 不存在或权限位与期望 {{ item.item.mode }} 不符"
         quiet: true
       loop: "{{ baseline_file_stats.results }}"
+
+    - name: 读取期望文件内容
+      ansible.builtin.slurp:
+        src: "{{ baseline_prefix }}/{{ item.dest }}"
+      loop: "{{ baseline_files }}"
+      register: baseline_file_contents
+
+    - name: 断言文件内容与模板渲染一致
+      ansible.builtin.assert:
+        that:
+          - (item.content | b64decode) == lookup('ansible.builtin.template', '../roles/baseline/templates/' + item.item.template)
+        fail_msg: "文件 {{ item.item.dest }} 的内容与期望渲染不一致"
+        quiet: true
+      loop: "{{ baseline_file_contents.results }}"
 
     - name: 汇总核查结论
       ansible.builtin.debug:

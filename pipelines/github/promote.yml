@@ -1,0 +1,56 @@
+name: promote
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_sha:
+        description: "待晋级的提交 SHA"
+        required: true
+        type: string
+      target_env:
+        description: "目标环境"
+        required: true
+        type: choice
+        options: [dev, staging, prod]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote-${{ inputs.target_env }}
+  cancel-in-progress: false
+
+jobs:
+  verify-evidence:
+    name: 核对晋级证据
+    runs-on: ubuntu-26.04
+    steps:
+      - name: 检出待晋级提交
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.target_sha }}
+
+      - name: 核对合并门证据齐备
+        run: pipelines/check_evidence.py --sha "${{ inputs.target_sha }}"
+
+  promote-prod:
+    name: 生产晋级
+    needs: verify-evidence
+    if: inputs.target_env == 'prod'
+    runs-on: [case-linux]
+    environment:
+      name: prod
+    steps:
+      - name: 检出待晋级提交
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.target_sha }}
+
+      - name: 第一批单机执行与核查
+        run: pipelines/promote_batch.sh --env prod --batch 1
+
+      - name: 第二批四分之一执行与核查
+        run: pipelines/promote_batch.sh --env prod --batch 2
+
+      - name: 第三批全量执行与核查
+        run: pipelines/promote_batch.sh --env prod --batch 3

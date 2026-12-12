@@ -1,0 +1,19 @@
+---
+# constructed 清单插件配置：按主机属性推导分组。
+# 文件名数字前缀固定处理顺序：基础清单先加载，本文件后处理。
+# keyed_groups 以属性值直接作组名，得到与 inventories/case 相同的
+# 双维度分组（环境组 dev/staging/prod、职能组 app/middleware），
+# 分组规则只剩这一处声明，主机增删只改 00-hosts.yml 的属性。
+# strict 为 true 时表达式求值出错直接报错；但属性缺失的主机只会
+# 在该维度静默漏分组，strict 不拦——靠成员完整性断言补检查，
+# 见 tests/test_constructed_inventory.py。
+# leading_separator 为 false：prefix 为空时不拼入分隔符，
+# 否则组名会被拼成 _dev、_app 形态，与静态清单的组名对不上。
+plugin: constructed
+strict: true
+leading_separator: false
+keyed_groups:
+  - prefix: ""
+    key: case_env
+  - prefix: ""
+    key: case_func

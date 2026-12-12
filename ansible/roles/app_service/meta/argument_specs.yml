@@ -1,0 +1,55 @@
+---
+# 角色参数规格：调用方传入的每个旋钮在此声明类型与取值范围。
+# 角色被应用时先按本规格校验，类型不符在执行任何任务之前失败，
+# 错误信息指明参数名与期望类型。只规格化调用方契约（defaults 里的
+# 输入项）；推导量（vars）与内部变量不在此处出现。
+argument_specs:
+  main:
+    short_description: 应用服务角色的输入契约
+    options:
+      app_root:
+        type: str
+        required: false
+        description: 沙箱前缀根目录，为空时路径落在系统根目录。
+      app_become:
+        type: bool
+        required: false
+        description: 角色任务是否提权执行。
+      app_become_user:
+        type: str
+        required: false
+        description: 提权目标用户。
+      app_manage_accounts:
+        type: bool
+        required: false
+        description: 是否管理应用账号与组。
+      app_manage_service:
+        type: bool
+        required: false
+        description: 是否管理 systemd 单元的服务状态。
+      app_service_name:
+        type: str
+        required: false
+        description: 应用服务名，缺省取自 baseline 角色的 baseline_app。
+      app_listen_port:
+        type: int
+        required: false
+        description: 应用监听端口，缺省取自 baseline_app。
+      app_dirs:
+        type: list
+        elements: dict
+        required: false
+        description: 期望目录列表，每项含 path 与 mode。
+        options:
+          path:
+            type: str
+            required: true
+            description: 相对 app_root 的目录路径。
+          mode:
+            type: str
+            required: true
+            description: 期望权限位，如 0755。
+      app_env:
+        type: dict
+        required: false
+        description: 写入环境文件的键值对。

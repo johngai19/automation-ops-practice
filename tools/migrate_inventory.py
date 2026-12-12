@@ -48,13 +48,22 @@ def _parse_kv(token: str, where: str) -> tuple:
 
 
 def _coerce(value: str):
-    """把 INI 中的字符串取值还原为布尔、整数或原字符串。"""
+    """把 INI 中的字符串取值还原为布尔、整数或原字符串。
+
+    还原规则刻意收窄：只有纯整数才转数值；带前导零的数字串
+    （045、007）保持字符串——这类取值多为编号与代码，转成整数
+    会丢掉前导零且改变后续比较的语义；带小数点的串（1.20、2.5）
+    同样保持字符串，避免版本号被还原成浮点数后 1.20 与 1.2 相等。
+    """
     lowered = value.lower()
     if lowered in ("true", "yes"):
         return True
     if lowered in ("false", "no"):
         return False
     if re.fullmatch(r"-?\d+", value):
+        digits = value.lstrip("-")
+        if len(digits) > 1 and digits.startswith("0"):
+            return value
         return int(value)
     return value
 

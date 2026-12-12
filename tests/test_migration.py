@@ -66,6 +66,33 @@ def test_unclassifiable_hosts_are_reported():
     assert result.unclassified == ["jumpserver"]
 
 
+def test_type_coercion_rules():
+    """类型还原的边界：纯整数转数值，其余形态保持字符串。"""
+    tool = _load_tool()
+    assert tool._coerce("true") is True
+    assert tool._coerce("yes") is True
+    assert tool._coerce("false") is False
+    assert tool._coerce("45") == 45
+    assert tool._coerce("0") == 0
+    assert tool._coerce("-3") == -3
+    # 前导零的数字串是编号语义，保持字符串
+    assert tool._coerce("045") == "045"
+    assert tool._coerce("007") == "007"
+    # 小数点形态一律保持字符串，版本号 1.20 不得变成浮点 1.2
+    assert tool._coerce("1.20") == "1.20"
+    assert tool._coerce("2.5") == "2.5"
+    assert tool._coerce("INFO") == "INFO"
+
+
+def test_range_pattern_hosts_are_unclassified():
+    """INI 的区间写法（web[01:03]）不展开：整串按主机名处理，
+    不符合命名编码，进未分类报告，等人逐台登记后另行处理。"""
+    tool = _load_tool()
+    legacy = tool.parse_ini("[app]\nweb[01:03] ansible_host=192.0.2.41\n")
+    result = tool.convert(legacy)
+    assert result.unclassified == ["web[01:03]"]
+
+
 def test_converted_inventory_loads_with_ansible(ansible_inventory, tmp_path):
     """转换产物与案例清单同构：写成 YAML 后 ansible-inventory 可以直接加载。"""
     import json

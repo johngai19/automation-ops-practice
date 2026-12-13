@@ -1,0 +1,77 @@
+# 基线合规策略两条（第 22 章 22.4 节全文引用）。
+#
+# require-case-labels：案例工作负载必须带 owner、env、app 三个
+# 标签，缺失即拒绝。标签是审计与成本归属的连接键（第 23 章按标
+# 签聚合变更证据），在准入处强制，比在事后盘点里补登记可靠。
+#
+# case-pod-security-baseline：案例命名空间的 Pod 安全基线子集，
+# 对应 CIS Kubernetes Benchmark 中工作负载一节的核心条目：禁特
+# 权容器、禁主机命名空间共享、容器必须以非 root 运行、禁权限
+# 提升。两条策略均为 Enforce；系统命名空间与平台组件不在匹配
+# 范围内，它们的基线由平台侧另行登记。
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: case-require-labels
+  annotations:
+    policies.kyverno.io/title: 案例工作负载必需标签
+    policies.kyverno.io/category: 合规基线
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: require-owner-env-app-labels
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - caseapp-dev
+                - caseapp-staging
+                - caseapp-prod
+      validate:
+        message: 工作负载必须带 owner、env、app 三个标签。
+        pattern:
+          metadata:
+            labels:
+              owner: "?*"
+              env: "?*"
+              app: "?*"
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: case-pod-security-baseline
+  annotations:
+    policies.kyverno.io/title: 案例 Pod 安全基线
+    policies.kyverno.io/category: 合规基线
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: deny-privileged-and-host-namespaces
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - caseapp-dev
+                - caseapp-staging
+                - caseapp-prod
+      validate:
+        message: 禁止特权容器、主机命名空间共享、root 运行与权限提升。
+        pattern:
+          spec:
+            =(hostNetwork): false
+            =(hostPID): false
+            =(hostIPC): false
+            securityContext:
+              runAsNonRoot: true
+            containers:
+              - =(securityContext):
+                  =(privileged): false
+                  =(allowPrivilegeEscalation): false
+                  securityContext:
+                    runAsNonRoot: true

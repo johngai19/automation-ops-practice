@@ -1,0 +1,89 @@
+# 集群准入侧的镜像验证策略（第 21 章 21.10 节全文引用）。
+#
+# 对进入三环境命名空间的 Pod 做两件事：镜像必须以摘要形态引用；
+# 镜像必须带可验证的无密钥签名，且构建证明（SLSA provenance）与
+# SBOM 两类证明齐备。签名身份绑定案例应用仓的镜像流水线：证书
+# 由 Fulcio 按 GitLab 流水线的 OIDC 身份签发，身份限定仓库与流
+# 水线文件，签发者限定案例的 GitLab 实例。任一验证失败即拒绝
+# 准入（failurePolicy 为 Fail，validationFailureAction 为 Enforce），
+# 验证服务不可用时同样拒绝，生产命名空间不设审计模式旁路；例外
+# 只能经第 22 章的例外治理登记，不在本文件内开后门。
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: case-verify-images
+  annotations:
+    policies.kyverno.io/title: 案例镜像签名与证明验证
+    policies.kyverno.io/category: 供应链完整性
+    policies.kyverno.io/description: >-
+      进入案例命名空间的镜像必须以摘要引用、带无密钥签名，并附
+      SLSA 构建证明与 CycloneDX SBOM 两类证明。
+spec:
+  validationFailureAction: Enforce
+  background: false
+  failurePolicy: Fail
+  rules:
+    - name: require-digest-form
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - caseapp-dev
+                - caseapp-staging
+                - caseapp-prod
+      validate:
+        message: 镜像必须以名称@sha256:摘要形态引用，标签形态不予准入。
+        pattern:
+          spec:
+            containers:
+              - image: "*@sha256:*"
+            =(initContainers):
+              - image: "*@sha256:*"
+    - name: verify-signature-and-attestations
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - caseapp-dev
+                - caseapp-staging
+                - caseapp-prod
+      verifyImages:
+        - imageReferences:
+            - "registry.example.com/caseapp*"
+            - "registry-east.example.com/caseapp*"
+            - "registry-west.example.com/caseapp*"
+          failureAction: Enforce
+          verifyDigest: true
+          required: true
+          useCache: true
+          attestors:
+            - count: 1
+              entries:
+                - keyless:
+                    subject: "https://gitlab.example.com/johngai19/caseapp//.gitlab-ci.yml@refs/tags/*"
+                    issuer: "https://gitlab.example.com"
+                    rekor:
+                      url: https://rekor.sigstore.dev
+          attestations:
+            - predicateType: "https://slsa.dev/provenance/v1"
+              attestors:
+                - count: 1
+                  entries:
+                    - keyless:
+                        subject: "https://gitlab.example.com/johngai19/caseapp//.gitlab-ci.yml@refs/tags/*"
+                        issuer: "https://gitlab.example.com"
+                        rekor:
+                          url: https://rekor.sigstore.dev
+            - predicateType: "https://cyclonedx.org/bom"
+              attestors:
+                - count: 1
+                  entries:
+                    - keyless:
+                        subject: "https://gitlab.example.com/johngai19/caseapp//.gitlab-ci.yml@refs/tags/*"
+                        issuer: "https://gitlab.example.com"
+                        rekor:
+                          url: https://rekor.sigstore.dev

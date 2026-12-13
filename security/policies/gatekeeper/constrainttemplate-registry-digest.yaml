@@ -1,0 +1,55 @@
+# Gatekeeper 约束模板（第 22 章 22.7 节全文引用）。
+#
+# 模板把一条合规要求写成可复用的判定：工作负载引用的每个镜像
+# 必须来自参数登记的仓库前缀集合，且必须以摘要形态引用。模板
+# 本身不带具体仓库名，仓库集合由约束实例的参数给出，同一模板
+# 可被不同命名空间以不同参数实例化。Rego 判定读准入评审的
+# input.review.object，对 containers 与 initContainers 逐个核对，
+# 违规时以 violation 规则产出带镜像名的消息。
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8scaseregistrydigest
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sCaseRegistryDigest
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            registries:
+              type: array
+              items:
+                type: string
+              description: 允许的镜像仓库前缀集合，镜像引用必须以其一开头。
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8scaseregistrydigest
+
+        violation[{"msg": msg}] {
+          container := input_containers[_]
+          not from_allowed_registry(container.image)
+          msg := sprintf("镜像 %v 不在允许的仓库集合内", [container.image])
+        }
+
+        violation[{"msg": msg}] {
+          container := input_containers[_]
+          not contains(container.image, "@sha256:")
+          msg := sprintf("镜像 %v 未以摘要形态引用", [container.image])
+        }
+
+        input_containers[c] {
+          c := input.review.object.spec.containers[_]
+        }
+
+        input_containers[c] {
+          c := input.review.object.spec.initContainers[_]
+        }
+
+        from_allowed_registry(image) {
+          prefix := input.parameters.registries[_]
+          startswith(image, prefix)
+        }

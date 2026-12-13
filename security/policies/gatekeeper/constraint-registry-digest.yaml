@@ -1,0 +1,27 @@
+# 约束实例（第 22 章 22.7 节全文引用）。
+#
+# 把 K8sCaseRegistryDigest 模板实例化到案例三环境命名空间：
+# 允许的仓库前缀为案例制品库与两个区域仓库的 caseapp 仓库，
+# 执行动作（enforcementAction）
+# 取 deny，与第 22 章的策略分发顺序一致——新约束先以 dryrun 在
+# 集群里观察一轮，违规清单清零或登记例外后再改为 deny，本文件
+# 登记的是改为 deny 之后的终态。
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sCaseRegistryDigest
+metadata:
+  name: caseapp-registry-digest
+spec:
+  enforcementAction: deny
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces:
+      - caseapp-dev
+      - caseapp-staging
+      - caseapp-prod
+  parameters:
+    registries:
+      - "registry.example.com/caseapp"
+      - "registry-east.example.com/caseapp"
+      - "registry-west.example.com/caseapp"

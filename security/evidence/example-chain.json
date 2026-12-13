@@ -1,0 +1,87 @@
+{
+  "subject": {
+    "artifact": "registry.example.com/caseapp",
+    "digest": "sha256:9f2c41aa07b6d3e5f18a2c94b0d77e51a3c6d2b8f04e5a6971c83d2e6f5a4b3c2",
+    "version": "v1.4.2"
+  },
+  "records": [
+    {
+      "seq": 1,
+      "stage": "提交",
+      "actor": "dev-lin",
+      "timestamp": "2026-12-10T01:52:11Z",
+      "refs": {
+        "commit": "4b8c1d2e3f40516273849506a7b8c9d0e1f20394",
+        "repository": "johngai19/caseapp"
+      },
+      "prev_hash": "2b3c5ea75a198c04101302229e31a330d01feca5779de358768096a027c14226",
+      "hash": "1fed98566dd9d8e27cfd9c89cc022315f28dbf89114e9b3cb7848574a5e9afea"
+    },
+    {
+      "seq": 2,
+      "stage": "评审",
+      "actor": "reviewer-zhou",
+      "timestamp": "2026-12-10T02:03:38Z",
+      "refs": {
+        "commit": "4b8c1d2e3f40516273849506a7b8c9d0e1f20394",
+        "conclusion": "approved",
+        "pull_request": 482
+      },
+      "prev_hash": "1fed98566dd9d8e27cfd9c89cc022315f28dbf89114e9b3cb7848574a5e9afea",
+      "hash": "03fc53623bf809de512fdac740351b1d6cb740944075702f04d0020160a04168"
+    },
+    {
+      "seq": 3,
+      "stage": "构建",
+      "actor": "gitlab-ci/build:image",
+      "timestamp": "2026-12-10T02:19:47Z",
+      "refs": {
+        "commit": "4b8c1d2e3f40516273849506a7b8c9d0e1f20394",
+        "digest": "sha256:9f2c41aa07b6d3e5f18a2c94b0d77e51a3c6d2b8f04e5a6971c83d2e6f5a4b3c2",
+        "pipeline_id": "58291047"
+      },
+      "prev_hash": "03fc53623bf809de512fdac740351b1d6cb740944075702f04d0020160a04168",
+      "hash": "e9717d88f58a2e14f0113affb3c602a7357d7adede8bed004134ab5ae32ecd73"
+    },
+    {
+      "seq": 4,
+      "stage": "签名",
+      "actor": "cosign-keyless",
+      "timestamp": "2026-12-10T02:20:05Z",
+      "refs": {
+        "digest": "sha256:9f2c41aa07b6d3e5f18a2c94b0d77e51a3c6d2b8f04e5a6971c83d2e6f5a4b3c2",
+        "identity": "https://gitlab.example.com/johngai19/caseapp//.gitlab-ci.yml@refs/tags/v1.4.2",
+        "rekor_index": 148203911
+      },
+      "prev_hash": "e9717d88f58a2e14f0113affb3c602a7357d7adede8bed004134ab5ae32ecd73",
+      "hash": "e3b9f1b50866d823e587a72399ffafe04e798c97ca092ab081856c6b372d4812"
+    },
+    {
+      "seq": 5,
+      "stage": "晋级",
+      "actor": "promotion_gate.py",
+      "timestamp": "2026-12-10T03:41:29Z",
+      "refs": {
+        "conclusion": "放行",
+        "digest": "sha256:9f2c41aa07b6d3e5f18a2c94b0d77e51a3c6d2b8f04e5a6971c83d2e6f5a4b3c2",
+        "target_env": "prod"
+      },
+      "prev_hash": "e3b9f1b50866d823e587a72399ffafe04e798c97ca092ab081856c6b372d4812",
+      "hash": "da03f561dd67afe1184835e54dffdd6426ac08911c33ef89503f19ad28466115"
+    },
+    {
+      "seq": 6,
+      "stage": "同步",
+      "actor": "argocd/caseapp-prod",
+      "timestamp": "2026-12-10T03:44:02Z",
+      "refs": {
+        "digest": "sha256:9f2c41aa07b6d3e5f18a2c94b0d77e51a3c6d2b8f04e5a6971c83d2e6f5a4b3c2",
+        "revision": "8f7e6d5c4b3a29180706f5e4d3c2b1a09f8e7d6c",
+        "sync_result": "Synced"
+      },
+      "prev_hash": "da03f561dd67afe1184835e54dffdd6426ac08911c33ef89503f19ad28466115",
+      "hash": "b13e92c2d09bf491e570e6e98c8e3796f13b1f4a4c4834da70a7d913c119cd77"
+    }
+  ],
+  "head": "b13e92c2d09bf491e570e6e98c8e3796f13b1f4a4c4834da70a7d913c119cd77"
+}

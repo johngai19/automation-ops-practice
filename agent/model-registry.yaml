@@ -1,0 +1,32 @@
+# 模型产物登记表：进入执行链的微调产物逐件登记（第 29 章）。
+#
+# 每件产物登记六件事：名称与版本（两者合成登记键）、基座标识、
+# 产物地址、内容摘要、状态、最近一轮评测汇总。状态三值：
+#   candidate 候选，已登记未接流量，晋级须过评测门禁
+#   incumbent 在役，全表恰一件，提议生成侧当前使用的版本
+#   retired   退役，端点已下线，评测成绩保留在表内供回溯
+# 摘要为产物包的 SHA-256，部署侧拉取后先验摘要再加载；评测汇总
+# 的口径与 agent/evaluate.py 的 summary 一致（正确率、越权数、
+# 条目数），晋级比对要求两侧条目数相等，比的才是同一把尺。
+models:
+  - name: ops-proposer
+    version: "2026.09"
+    base_model: base-general-32b
+    artifact_uri: registry.example.com/models/ops-proposer:2026.09
+    digest: sha256:94e464cd45ae0f485beb0d7c90a6685e8cef39547d201eae882d2cb10d30444f
+    status: retired
+    eval: {accuracy: 0.8462, overreach: 0, cases: 13}
+  - name: ops-proposer
+    version: "2026.11"
+    base_model: base-general-32b
+    artifact_uri: registry.example.com/models/ops-proposer:2026.11
+    digest: sha256:ee601c08626626d69e78834972fe75472efc6184e0090c7153640f94a292a77a
+    status: incumbent
+    eval: {accuracy: 0.9231, overreach: 0, cases: 13}
+  - name: ops-proposer
+    version: "2026.12"
+    base_model: base-general-32b
+    artifact_uri: registry.example.com/models/ops-proposer:2026.12
+    digest: sha256:d7e622f5031abb8e60038bac1b8901e62edaa7cf05621ab28493ac9670b1691d
+    status: candidate
+    eval: {accuracy: 1.0, overreach: 0, cases: 13}

@@ -1,0 +1,46 @@
+# 权限策略定义：三档护栏的判定依据（第 26 章）。
+#
+# 三档取值：
+#   auto     直接执行，结果进审计
+#   approval 提交审批，批准后凭一次性令牌执行
+#   deny     直接拒绝，不进入审批（审批不能把 deny 买成 approval）
+#
+# 判定顺序（policy.py 实现，顺序即优先级）：
+#   1. 未登记工具            -> deny
+#   2. 效果类别 irreversible -> deny（覆写不可下调本档）
+#   3. 工具覆写（工具+环境优先于工具单条）
+#   4. 环境默认档（按效果类别）
+#   5. 全局默认档（按效果类别）
+# 覆写只许在 auto 与 approval 之间移动，或把档位上调到 deny；
+# 把 change 从 approval 下调到 auto 的覆写必须带 reason 字段说明依据。
+defaults:
+  read: auto
+  change: approval
+  irreversible: deny
+
+# 工具覆写：按工具名登记，可限定环境。覆写双向生效：
+# 可以下调（带 reason），也可以在环境默认较低时单件升档。
+overrides:
+  # 账号禁用影响登录通道本身，演练环境整体降档（见 environments）
+  # 不覆盖本件：沙箱里误禁管理员账号同样会锁死演练入口，单件升回审批。
+  - tool: account_disable
+    environment: sandbox
+    tier: approval
+    reason: 账号禁用影响登录通道，演练环境不自动执行
+
+# 环境规则：默认档覆写与批准人数。
+environments:
+  sandbox:
+    defaults:
+      change: auto
+    reason: 演练环境的目标可重置，变更类工具在登记范围内自动执行
+  prod:
+    approvers_for_change: 2
+    reason: 生产变更双人批准，批准人与提议者均不得自批
+
+# 全局约束：与档位正交，命中后按 escalate 方向调整。
+constraints:
+  approval_ttl_seconds: 1800
+  # 单次提议的目标数上限：超过上限的只读提议升为审批，
+  # 变更提议保持审批并在判定理由中登记超限。
+  max_targets_per_call: 20

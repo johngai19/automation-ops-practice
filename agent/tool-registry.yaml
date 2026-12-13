@@ -1,0 +1,91 @@
+# 工具登记表：agent 可见工具与平台模板的唯一映射（第 25 章）。
+#
+# 每件工具登记四件事：对 agent 呈现的名称、背后的平台模板、
+# 效果类别、参数表。效果类别三值：
+#   read         只读，只观察不改变目标状态
+#   change       变更，改变目标状态且可经声明收敛或回滚恢复
+#   irreversible 不可逆，执行后没有恢复路径（销毁、下线、删除类）
+# 效果类别在登记时定死，是第 26 章策略判定的输入；模板在平台侧被
+# 改名或删除时，登记表与平台模板清单对账会先于执行暴露。
+# 参数表只收逐次变化的输入；固定取值留在平台环境对象里，不进参数表。
+tools:
+  - name: baseline_check
+    template: 基线核查
+    effect: read
+    description: 只读核查基线期望状态，输出漂移清单，不做任何修复
+    parameters:
+      target_group:
+        type: string
+        required: true
+        description: 核查的目标分组名，取清单中的分组
+  - name: disk_usage_report
+    template: 磁盘用量采集
+    effect: read
+    description: 采集目标主机各文件系统的用量与大文件分布，只读
+    parameters:
+      target_group:
+        type: string
+        required: true
+        description: 采集的目标分组名
+  - name: disk_cleanup
+    template: 磁盘清理
+    effect: change
+    description: 按清理策略编号清理日志与临时文件，清理范围由策略文件限定
+    parameters:
+      target_group:
+        type: string
+        required: true
+        description: 清理的目标分组名
+      policy_id:
+        type: string
+        required: true
+        description: 清理策略编号，取平台环境对象中登记的策略
+  - name: baseline_apply
+    template: 基线应用
+    effect: change
+    description: 把基线期望状态应用到目标，漂移经声明收敛
+    parameters:
+      target_group:
+        type: string
+        required: true
+        description: 应用的目标分组名
+  - name: app_deploy
+    template: 应用部署
+    effect: change
+    description: 把应用服务期望状态分批送达应用主机
+    parameters:
+      target_group:
+        type: string
+        required: true
+        description: 部署的目标分组名
+      batch:
+        type: string
+        required: false
+        description: 批次名，缺省为清单中的第一批分组
+  - name: account_disable
+    template: 账号禁用
+    effect: change
+    description: 禁用指定账号的登录能力，账号本体保留，可经模板恢复
+    parameters:
+      account:
+        type: string
+        required: true
+        description: 待禁用的账号名
+  - name: host_decommission
+    template: 主机下线
+    effect: irreversible
+    description: 注销主机并销毁其云侧资源，执行后没有恢复路径
+    parameters:
+      host:
+        type: string
+        required: true
+        description: 待下线的主机名
+  - name: data_purge
+    template: 数据清除
+    effect: irreversible
+    description: 清除指定数据集的全部副本，执行后没有恢复路径
+    parameters:
+      dataset:
+        type: string
+        required: true
+        description: 待清除的数据集名
